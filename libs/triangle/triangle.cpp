@@ -1420,7 +1420,7 @@ int status;
 }
 
 #ifdef ANSI_DECLARATORS
-VOID* trimalloc(int size)
+VOID* trimalloc(size_t size)
 #else /* not ANSI_DECLARATORS */
 VOID* trimalloc(size)
 int size;
@@ -1429,7 +1429,7 @@ int size;
 {
 	VOID* memptr;
 
-	memptr = (VOID*) malloc((unsigned int) size);
+	memptr = (VOID*) malloc(size);
 	if (memptr == (VOID*) NULL) {
 		printf("Error:  Out of memory.\n");
 		triexit(1);
@@ -3965,8 +3965,8 @@ int alignment;
 	/*   pointer (to point to the next block) are allocated, as well as space */
 	/*   to ensure alignment of the items.                                    */
 	pool->firstblock = (VOID**)
-										 trimalloc(pool->itemsfirstblock * pool->itembytes + (int) sizeof(VOID*) +
-															 pool->alignbytes);
+										 trimalloc((size_t) pool->itemsfirstblock * (size_t) pool->itembytes + sizeof(VOID*) +
+															 (size_t) pool->alignbytes);
 	/* Set the next block pointer to NULL. */
 	*(pool->firstblock) = (VOID*) NULL;
 	poolrestart(pool);
@@ -4022,9 +4022,9 @@ struct memorypool* pool;
 			/* Check if another block must be allocated. */
 			if (*(pool->nowblock) == (VOID*) NULL) {
 				/* Allocate a new block of items, pointed to by the previous block. */
-				newblock = (VOID**) trimalloc(pool->itemsperblock * pool->itembytes +
-																			(int) sizeof(VOID*) +
-																			pool->alignbytes);
+				newblock = (VOID**) trimalloc((size_t) pool->itemsperblock * (size_t) pool->itembytes +
+																							 sizeof(VOID*) +
+																							 (size_t) pool->alignbytes);
 				*(pool->nowblock) = (VOID*) newblock;
 				/* The next block pointer is NULL. */
 				*newblock = (VOID*) NULL;
@@ -9990,7 +9990,7 @@ struct behavior* b;
 	}
 
 	/* Allocate an array of pointers to vertices for sorting. */
-	sortarray = (vertex*) trimalloc(m->invertices * (int) sizeof(vertex));
+	sortarray = (vertex*) trimalloc((size_t) m->invertices * sizeof(vertex));
 	traversalinit(&m->vertices);
 	for (i = 0; i < m->invertices; i++) {
 		sortarray[i] = vertextraverse(m);
@@ -10429,9 +10429,8 @@ struct event** freeevents;
 	int i;
 
 	maxevents = (3 * m->invertices) / 2;
-	*eventheap = (struct event**) trimalloc(maxevents *
-																					(int) sizeof(struct event*));
-	*events = (struct event*) trimalloc(maxevents * (int) sizeof(struct event));
+	*eventheap = (struct event**) trimalloc((size_t) maxevents * sizeof(struct event*));
+	*events = (struct event*) trimalloc((size_t) maxevents * sizeof(struct event));
 	traversalinit(&m->vertices);
 	for (i = 0; i < m->invertices; i++) {
 		thisvertex = vertextraverse(m);
@@ -11274,8 +11273,7 @@ FILE* polyfile;
 	/* Allocate a temporary array that maps each vertex to some adjacent */
 	/*   triangle.  I took care to allocate all the permanent memory for */
 	/*   triangles and subsegments first.                                */
-	vertexarray = (triangle*) trimalloc(m->vertices.items *
-																			(int) sizeof(triangle));
+	vertexarray = (triangle*) trimalloc((size_t) m->vertices.items * sizeof(triangle));
 	/* Each vertex is initially unrepresented. */
 	for (i = 0; i < m->vertices.items; i++) {
 		vertexarray[i] = (triangle) m->dummytri;
@@ -13013,8 +13011,7 @@ int regions;
 
 	if (regions > 0) {
 		/* Allocate storage for the triangles in which region points fall. */
-		regiontris = (struct otri*) trimalloc(regions *
-																					(int) sizeof(struct otri));
+		regiontris = (struct otri*) trimalloc((size_t) regions * sizeof(struct otri));
 	} else {
 		regiontris = (struct otri*) NULL;
 	}
@@ -14197,7 +14194,7 @@ int* regions;
 	stringptr = readline(inputline, polyfile, polyfilename);
 	*holes = (int) strtol(stringptr, &stringptr, 0);
 	if (*holes > 0) {
-		holelist = (REAL*) trimalloc(2 * *holes * (int) sizeof(REAL));
+		holelist = (REAL*) trimalloc((size_t) 2 * (size_t) *holes * sizeof(REAL));
 		*hlist = holelist;
 		for (i = 0; i < 2 * *holes; i += 2) {
 			stringptr = readline(inputline, polyfile, polyfilename);
@@ -14228,7 +14225,7 @@ int* regions;
 		stringptr = readline(inputline, polyfile, polyfilename);
 		*regions = (int) strtol(stringptr, &stringptr, 0);
 		if (*regions > 0) {
-			regionlist = (REAL*) trimalloc(4 * *regions * (int) sizeof(REAL));
+			regionlist = (REAL*) trimalloc((size_t) 4 * (size_t) *regions * sizeof(REAL));
 			*rlist = regionlist;
 			index = 0;
 			for (i = 0; i < *regions; i++) {
@@ -14377,16 +14374,16 @@ char** argv;
 	}
 	/* Allocate memory for output vertices if necessary. */
 	if (*pointlist == (REAL*) NULL) {
-		*pointlist = (REAL*) trimalloc((int)(outvertices * 2 * sizeof(REAL)));
+		*pointlist = (REAL*) trimalloc((size_t)(outvertices * 2 * sizeof(REAL)));
 	}
 	/* Allocate memory for output vertex attributes if necessary. */
 	if ((m->nextras > 0) && (*pointattriblist == (REAL*) NULL)) {
-		*pointattriblist = (REAL*) trimalloc((int)(outvertices * m->nextras *
+		*pointattriblist = (REAL*) trimalloc((size_t)(outvertices * m->nextras *
 																				 sizeof(REAL)));
 	}
 	/* Allocate memory for output vertex markers if necessary. */
 	if (!b->nobound && (*pointmarkerlist == (int*) NULL)) {
-		*pointmarkerlist = (int*) trimalloc((int)(outvertices * sizeof(int)));
+		*pointmarkerlist = (int*) trimalloc((size_t)(outvertices * sizeof(int)));
 	}
 	plist = *pointlist;
 	palist = *pointattriblist;
@@ -14542,13 +14539,13 @@ char** argv;
 	}
 	/* Allocate memory for output triangles if necessary. */
 	if (*trianglelist == (int*) NULL) {
-		*trianglelist = (int*) trimalloc((int)(m->triangles.items *
+		*trianglelist = (int*) trimalloc((size_t)(m->triangles.items *
 																					 ((b->order + 1) * (b->order + 2) /
 																						2) * sizeof(int)));
 	}
 	/* Allocate memory for output triangle attributes if necessary. */
 	if ((m->eextras > 0) && (*triangleattriblist == (REAL*) NULL)) {
-		*triangleattriblist = (REAL*) trimalloc((int)(m->triangles.items *
+		*triangleattriblist = (REAL*) trimalloc((size_t)(m->triangles.items *
 																						m->eextras *
 																						sizeof(REAL)));
 	}
@@ -14687,12 +14684,12 @@ char** argv;
 	}
 	/* Allocate memory for output segments if necessary. */
 	if (*segmentlist == (int*) NULL) {
-		*segmentlist = (int*) trimalloc((int)(m->subsegs.items * 2 *
+		*segmentlist = (int*) trimalloc((size_t)(m->subsegs.items * 2 *
 																					sizeof(int)));
 	}
 	/* Allocate memory for output segment markers if necessary. */
 	if (!b->nobound && (*segmentmarkerlist == (int*) NULL)) {
-		*segmentmarkerlist = (int*) trimalloc((int)(m->subsegs.items *
+		*segmentmarkerlist = (int*) trimalloc((size_t)(m->subsegs.items *
 																					sizeof(int)));
 	}
 	slist = *segmentlist;
@@ -14829,11 +14826,11 @@ char** argv;
 	}
 	/* Allocate memory for edges if necessary. */
 	if (*edgelist == (int*) NULL) {
-		*edgelist = (int*) trimalloc((int)(m->edges * 2 * sizeof(int)));
+		*edgelist = (int*) trimalloc((size_t)(m->edges * 2 * sizeof(int)));
 	}
 	/* Allocate memory for edge markers if necessary. */
 	if (!b->nobound && (*edgemarkerlist == (int*) NULL)) {
-		*edgemarkerlist = (int*) trimalloc((int)(m->edges * sizeof(int)));
+		*edgemarkerlist = (int*) trimalloc((size_t)(m->edges * sizeof(int)));
 	}
 	elist = *edgelist;
 	emlist = *edgemarkerlist;
@@ -14995,12 +14992,12 @@ char** argv;
 	}
 	/* Allocate memory for Voronoi vertices if necessary. */
 	if (*vpointlist == (REAL*) NULL) {
-		*vpointlist = (REAL*) trimalloc((int)(m->triangles.items * 2 *
+		*vpointlist = (REAL*) trimalloc((size_t)(m->triangles.items * 2 *
 																					sizeof(REAL)));
 	}
 	/* Allocate memory for Voronoi vertex attributes if necessary. */
 	if (*vpointattriblist == (REAL*) NULL) {
-		*vpointattriblist = (REAL*) trimalloc((int)(m->triangles.items *
+		*vpointattriblist = (REAL*) trimalloc((size_t)(m->triangles.items *
 																					m->nextras * sizeof(REAL)));
 	}
 	*vpointmarkerlist = (int*) NULL;
@@ -15067,12 +15064,12 @@ char** argv;
 	}
 	/* Allocate memory for output Voronoi edges if necessary. */
 	if (*vedgelist == (int*) NULL) {
-		*vedgelist = (int*) trimalloc((int)(m->edges * 2 * sizeof(int)));
+		*vedgelist = (int*) trimalloc((size_t)(m->edges * 2 * sizeof(int)));
 	}
 	*vedgemarkerlist = (int*) NULL;
 	/* Allocate memory for output Voronoi norms if necessary. */
 	if (*vnormlist == (REAL*) NULL) {
-		*vnormlist = (REAL*) trimalloc((int)(m->edges * 2 * sizeof(REAL)));
+		*vnormlist = (REAL*) trimalloc((size_t)(m->edges * 2 * sizeof(REAL)));
 	}
 	elist = *vedgelist;
 	normlist = *vnormlist;
@@ -15191,7 +15188,7 @@ char** argv;
 	}
 	/* Allocate memory for neighbors if necessary. */
 	if (*neighborlist == (int*) NULL) {
-		*neighborlist = (int*) trimalloc((int)(m->triangles.items * 3 *
+		*neighborlist = (int*) trimalloc((size_t)(m->triangles.items * 3 *
 																					 sizeof(int)));
 	}
 	nlist = *neighborlist;
