@@ -160,7 +160,7 @@ bool GeoDataPointmapRealTextImporter::importData(GeoData *data, int /*index*/, Q
 
 	auto pmap = dynamic_cast<GeoDataPointmap*>(data);
 	pmap->setPoints(points, values);
-	pmap->rebuildTinFromPoints(false);
+	if (! pmap->rebuildTinFromPoints(false)) {return false;}
 	return true;
 }
 

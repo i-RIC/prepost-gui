@@ -14,6 +14,15 @@
 #include <vtkPointData.h>
 #include <vtkSmartPointer.h>
 
+#include <new>
+
+namespace {
+
+// If the file has points more than this, ask user whether to continue importing
+const int WARNING_POINT_COUNT = 20000000;
+
+} // namespace
+
 GeoDataPointmapRealImporter::GeoDataPointmapRealImporter(GeoDataCreator* creator) :
 	GeoDataImporter("tpo", tr("DEM etc. (*.tpo)"), creator)
 {}
@@ -47,50 +56,79 @@ bool GeoDataPointmapRealImporter::importData(GeoData* data, int /*index*/, QWidg
 			return false;
 		}
 		QTextStream in(&file);
-		int index;
 		double x[3];
 		int counter = 0;
 		int filterCounter = 0;
+		bool warned = false;
 
-		QMultiMap<double, double>* map = new QMultiMap<double, double>;
-		do {
-			QString qstr = in.readLine();
-			qstr.replace(",", " ");
+		try {
+			QMultiMap<double, double> map;
+			do {
+				QString qstr = in.readLine();
+				qstr.replace(",", " ");
 
-			auto frags = qstr.split(QRegExp("\\s+"), QString::SkipEmptyParts);
-			if (frags.size() < 3) {continue;}
+				auto frags = qstr.split(QRegExp("\\s+"), QString::SkipEmptyParts);
+				// "x y z" or "index x y z"
+				if (frags.size() != 3 && frags.size() != 4) {continue;}
 
-			QTextStream in2(&qstr, QIODevice::ReadOnly);
-			if (frags.size() == 3) {
-				in2 >> x[0] >> x[1] >> x[2];
-			} else if (frags.size() == 4) {
-				in2 >> index >> x[0] >> x[1] >> x[2];
-			}
-			if (map->contains(x[0], x[1])) {continue;}
+				int offset = frags.size() - 3;
+				bool ok1, ok2, ok3;
+				x[0] = frags.at(offset).toDouble(&ok1);
+				x[1] = frags.at(offset + 1).toDouble(&ok2);
+				x[2] = frags.at(offset + 2).toDouble(&ok3);
+				if (! (ok1 && ok2 && ok3)) {continue;}
 
-			if (in.status() == QTextStream::Ok && filterCounter == 0) {
-				xt[0] = x[0]; xt[1] = x[1]; xt[2] = 0;
-				points->InsertNextPoint(xt);
-				values->InsertNextValue(x[2]);
-				map->insert(x[0], x[1]);
-				counter++;
-			}
-			++ filterCounter;
-			if (filterCounter == m_filterValue) {
-				filterCounter = 0;
-			}
-			if (in.status() == QTextStream::ReadCorruptData) {
-				return false;
-			}
-		} while (! in.atEnd());
-		map->clear();
-		delete map;
-		if (points->GetNumberOfPoints() < 3) {return false;}
+				if (map.contains(x[0], x[1])) {continue;}
+
+				if (filterCounter == 0) {
+					xt[0] = x[0]; xt[1] = x[1]; xt[2] = 0;
+					points->InsertNextPoint(xt);
+					values->InsertNextValue(x[2]);
+					map.insert(x[0], x[1]);
+					counter++;
+
+					if (! warned && counter >= WARNING_POINT_COUNT) {
+						warned = true;
+						auto ret = QMessageBox::question(w, tr("Warning"),
+							tr("This file contains a very large number of points (%1 or more). "
+								 "Importing it requires a lot of memory, and iRIC may fail to import it if the memory is not enough. "
+								 "Please consider importing with a larger thinning value.\n"
+								 "Do you want to continue importing?").arg(WARNING_POINT_COUNT),
+							QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+						if (ret != QMessageBox::Yes) {return false;}
+					}
+				}
+				++ filterCounter;
+				if (filterCounter == m_filterValue) {
+					filterCounter = 0;
+				}
+				if (in.status() == QTextStream::ReadCorruptData) {
+					return false;
+				}
+			} while (! in.atEnd());
+		} catch (const std::bad_alloc&) {
+			showMemoryError(w);
+			return false;
+		}
 		file.close();
+		if (points->GetNumberOfPoints() < 3) {return false;}
 	}
-	pmap->setPoints(points, values);
-	pmap->rebuildTinFromPoints(false);
+
+	try {
+		pmap->setPoints(points, values);
+		if (! pmap->rebuildTinFromPoints(false)) {return false;}
+	} catch (const std::bad_alloc&) {
+		showMemoryError(w);
+		return false;
+	}
 	return true;
+}
+
+void GeoDataPointmapRealImporter::showMemoryError(QWidget* w)
+{
+	QMessageBox::critical(w, tr("Error"),
+		tr("Importing the file failed because of lack of memory. "
+			 "Please import with a larger thinning value, or reduce the number of points in the file."));
 }
 
 const QStringList GeoDataPointmapRealImporter::fileDialogFilters()

@@ -340,6 +340,9 @@
 
 #define ONETHIRD 0.333333333333333333333333333333333333333333333333333333333333
 
+#include <new>
+#include <stdexcept>
+#include <string>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1416,7 +1419,9 @@ int status;
 #endif /* not ANSI_DECLARATORS */
 
 {
-	exit(status);
+	/* Do not terminate the whole application. Throw an exception, and */
+	/*   let the caller (TriangleExecuteThread) handle it.             */
+	throw std::runtime_error(std::string("Triangle terminated abnormally. status = ") + std::to_string(status));
 }
 
 #ifdef ANSI_DECLARATORS
@@ -1432,7 +1437,7 @@ int size;
 	memptr = (VOID*) malloc(size);
 	if (memptr == (VOID*) NULL) {
 		printf("Error:  Out of memory.\n");
-		triexit(1);
+		throw std::bad_alloc();
 	}
 	return(memptr);
 }

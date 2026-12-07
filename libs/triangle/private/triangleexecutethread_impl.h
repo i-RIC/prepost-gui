@@ -15,6 +15,7 @@ public:
 	triangulateio* m_in {nullptr};
 	triangulateio* m_out {nullptr};
 	std::string m_args {};
+	bool m_failed {false};
 
 	QString m_exeFile;
 	QString m_fileArgs;

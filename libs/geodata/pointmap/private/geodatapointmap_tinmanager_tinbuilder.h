@@ -19,6 +19,8 @@ private slots:
 	void cancel();
 
 private:
+	void showMemoryError();
+
 	bool m_canceled;
 
 	TINManager* m_manager;
