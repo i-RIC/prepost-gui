@@ -1,9 +1,6 @@
 #include "vtkpointsetgeos2dindex.h"
 #include "private/vtkpointsetgeos2dindex_impl.h"
 
-#include <geos/geom/Envelope.h>
-#include <geos/index/quadtree/Quadtree.h>
-
 #include <vtkCell.h>
 #include <vtkPointSet.h>
 
@@ -23,9 +20,9 @@ vtkPointSet* vtkPointSetGeos2dIndex::data() const
 
 vtkIdType vtkPointSetGeos2dIndex::findCell(double x, double y, double radius, double* weights)
 {
-	geos::geom::Envelope env(x - radius, x + radius, y - radius, y + radius);
-	std::vector<void*> ret;
-	impl->m_qTree->query(&env, ret);
+	impl->ensureBuilt();
+	std::vector<uint32_t> ret;
+	impl->collectCandidates(x - radius, x + radius, y - radius, y + radius, &ret);
 
 	double point[3], closestPoint[3], pcoords[3], dist2;
 	int subId;
@@ -35,8 +32,8 @@ vtkIdType vtkPointSetGeos2dIndex::findCell(double x, double y, double radius, do
 	point[2] = 0;
 
 	double radius2 = radius * radius;
-	for (void* vptr : ret) {
-		vtkIdType cellId = reinterpret_cast<vtkIdType> (vptr);
+	for (uint32_t id : ret) {
+		vtkIdType cellId = id;
 		vtkCell* cell = impl->m_data->GetCell(cellId);
 		int result = cell->EvaluatePosition(point, closestPoint, subId, pcoords, dist2, weights);
 		if (result != 1) {continue;}
