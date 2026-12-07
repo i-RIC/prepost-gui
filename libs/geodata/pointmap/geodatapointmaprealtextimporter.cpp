@@ -28,11 +28,15 @@
 #include <vtkPoints.h>
 #include <vtkSmartPointer.h>
 
+#include <new>
 #include <set>
 
 namespace {
 
 int PREVIEW_LINES = 100;
+
+// If the file has points more than this, ask user whether to continue importing
+const int WARNING_POINT_COUNT = 20000000;
 
 bool countLines(const QString& fileName, int* lines)
 {
@@ -103,6 +107,7 @@ bool GeoDataPointmapRealTextImporter::importData(GeoData *data, int /*index*/, Q
 	std::set<QPointF> pointSet;
 	int duplicatePoints = 0;
 	int dataId = 0;
+	bool warned = false;
 
 	WaitDialog wDialog(w);
 	wDialog.showProgressBar();
@@ -113,41 +118,60 @@ bool GeoDataPointmapRealTextImporter::importData(GeoData *data, int /*index*/, Q
 
 	qApp->processEvents();
 
-	do {
-		auto line = stream.readLine();
-		if (dataId % m_parser->skipRate() == 0) {
-			QString error;
-			Values vals = m_parser->parseToValues(line, &ok, &error);
-			if (! ok) {
-				QMessageBox::critical(w, tr("Error"), tr("Line %1: %2").arg(lineNo).arg(error));
+	try {
+		do {
+			auto line = stream.readLine();
+			if (dataId % m_parser->skipRate() == 0) {
+				QString error;
+				Values vals = m_parser->parseToValues(line, &ok, &error);
+				if (! ok) {
+					QMessageBox::critical(w, tr("Error"), tr("Line %1: %2").arg(lineNo).arg(error));
+					return false;
+				}
+				QPointF p(vals.x, vals.y);
+
+				if (m_converter != nullptr) {
+					p = m_converter->convert(p);
+				}
+
+				auto it = pointSet.find(p);
+				if (it == pointSet.end()) {
+					points->InsertNextPoint(p.x(), p.y(), 0);
+					values->InsertNextValue(vals.value);
+					pointSet.insert(p);
+
+					if (! warned && points->GetNumberOfPoints() >= WARNING_POINT_COUNT) {
+						warned = true;
+						auto ret = QMessageBox::question(w, tr("Warning"),
+							tr("This file contains a very large number of points (%1 or more). "
+								 "Importing it requires a lot of memory, and iRIC may fail to import it if the memory is not enough. "
+								 "Please consider importing with a larger thinning value.\n"
+								 "Do you want to continue importing?").arg(WARNING_POINT_COUNT),
+							QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+						if (ret != QMessageBox::Yes) {return false;}
+					}
+				} else {
+					++ duplicatePoints;
+				}
+			}
+			++ dataId;
+			++ lineNo;
+
+			if (lineNo % 1000 == 0) {
+				wDialog.setProgress(lineNo);
+				qApp->processEvents();
+			}
+			if (m_canceled) {
 				return false;
 			}
-			QPointF p(vals.x, vals.y);
-
-			if (m_converter != nullptr) {
-				p = m_converter->convert(p);
-			}
-
-			auto it = pointSet.find(p);
-			if (it == pointSet.end()) {
-				points->InsertNextPoint(p.x(), p.y(), 0);
-				values->InsertNextValue(vals.value);
-				pointSet.insert(p);
-			} else {
-				++ duplicatePoints;
-			}
-		}
-		++ dataId;
-		++ lineNo;
-
-		if (lineNo % 1000 == 0) {
-			wDialog.setProgress(lineNo);
-			qApp->processEvents();
-		}
-		if (m_canceled) {
-			return false;
-		}
-	} while (! stream.atEnd());
+		} while (! stream.atEnd());
+	} catch (const std::bad_alloc&) {
+		wDialog.hide();
+		showMemoryError(w);
+		return false;
+	}
+	// the set is not needed any more. release memory before building TIN.
+	std::set<QPointF>().swap(pointSet);
 
 	if (duplicatePoints != 0) {
 		QMessageBox::warning(w, tr("Warning"), tr("%1 duplicate points found. If points with same x and y values found, the first point is imported").arg(duplicatePoints));
@@ -159,9 +183,21 @@ bool GeoDataPointmapRealTextImporter::importData(GeoData *data, int /*index*/, Q
 	}
 
 	auto pmap = dynamic_cast<GeoDataPointmap*>(data);
-	pmap->setPoints(points, values);
-	pmap->rebuildTinFromPoints(false);
+	try {
+		pmap->setPoints(points, values);
+		if (! pmap->rebuildTinFromPoints(false)) {return false;}
+	} catch (const std::bad_alloc&) {
+		showMemoryError(w);
+		return false;
+	}
 	return true;
+}
+
+void GeoDataPointmapRealTextImporter::showMemoryError(QWidget* w)
+{
+	QMessageBox::critical(w, tr("Error"),
+		tr("Importing the file failed because of lack of memory. "
+			 "Please import with a larger thinning value, or reduce the number of points in the file."));
 }
 
 const QStringList GeoDataPointmapRealTextImporter::fileDialogFilters()

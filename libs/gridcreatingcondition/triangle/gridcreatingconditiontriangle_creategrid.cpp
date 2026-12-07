@@ -22,6 +22,7 @@
 
 #include <QApplication>
 #include <QFile>
+#include <QMessageBox>
 #include <QTextStream>
 
 #include <vtkTriangle.h>
@@ -429,10 +430,17 @@ v4InputGrid* GridCreatingConditionTriangle::createGrid()
 			thread->wait();
 		}
 	}
+	bool failed = thread->failed();
 	delete thread;
 
 	// free memory
 	freeInputIO(in);
+
+	if (failed) {
+		freeOutputIO(out);
+		QMessageBox::critical(preProcessorWindow(), tr("Error"), tr("Creating grid failed because of lack of memory."));
+		return nullptr;
+	}
 
 	if (m_canceled) {
 		freeOutputIO(out);

@@ -24,6 +24,10 @@ public:
 	void setFileOutputSetting(const QString& exeFile, const QString& args, const QString& filename, const QString& workFolder);
 	//@}
 
+	/// Returns true if triangulation failed (for example, due to lack of memory).
+	/// Call this after the thread finished.
+	bool failed() const;
+
 protected:
 	void run() override;
 

@@ -38,9 +38,27 @@ void TriangleExecuteThread::setFileOutputSetting(const QString& exeFile, const Q
 	impl->m_workFolder = workFolder;
 }
 
+bool TriangleExecuteThread::failed() const
+{
+	return impl->m_failed;
+}
+
 void TriangleExecuteThread::run()
 {
-	triangulate(const_cast<char*>(impl->m_args.c_str()), impl->m_in, impl->m_out, nullptr);
+	impl->m_failed = false;
+	try {
+		triangulate(const_cast<char*>(impl->m_args.c_str()), impl->m_in, impl->m_out, nullptr);
+	} catch (...) {
+		// Triangle threw an exception, for example because of lack of memory.
+		// Memory allocated inside triangle is not released, but the application keeps running.
+		impl->m_failed = true;
+		if (impl->m_out != nullptr) {
+			// make the output look empty, to avoid accessing broken data
+			impl->m_out->numberoftriangles = 0;
+			impl->m_out->numberofsegments = 0;
+		}
+		return;
+	}
 
 	if (impl->m_fileArgs != "") {
 		QProcess process(this);

@@ -9,6 +9,11 @@
 #include <triangle/triangleexecutethread.h>
 #include <triangle/triangleutil.h>
 
+#include <QMessageBox>
+
+#include <memory>
+#include <new>
+
 namespace {
 
 void setupWaitDialog(WaitDialog* dialog, int initialProgress)
@@ -58,14 +63,30 @@ bool GeoDataPointmap::TINManager::TINBuilder::build(vtkPolyData* data, bool allo
 	}
 
 	TriangleUtil::clearTriangulateio(&in);
-	in.numberofpoints = points->GetPoints()->GetNumberOfPoints();
-	in.pointlist = new double[points->GetPoints()->GetNumberOfPoints() * 2];
-	if (segmentCount > 0) {
-		in.numberofsegments = segmentCount;
-		in.segmentlist = new int[segmentCount * 2];
+	TriangleUtil::clearTriangulateio(&out);
+
+	std::unique_ptr<double[]> pointList;
+	std::unique_ptr<int[]> segmentList;
+
+	vtkIdType pointCount = points->GetPoints()->GetNumberOfPoints();
+	try {
+		pointList.reset(new double[pointCount * 2]);
+		if (segmentCount > 0) {
+			segmentList.reset(new int[segmentCount * 2]);
+		}
+	} catch (const std::bad_alloc&) {
+		showMemoryError();
+		return false;
 	}
 
-	for (vtkIdType i = 0; i < points->GetPoints()->GetNumberOfPoints(); ++i) {
+	in.numberofpoints = pointCount;
+	in.pointlist = pointList.get();
+	if (segmentCount > 0) {
+		in.numberofsegments = segmentCount;
+		in.segmentlist = segmentList.get();
+	}
+
+	for (vtkIdType i = 0; i < pointCount; ++i) {
 		double v[3];
 		points->GetPoints()->GetPoint(i, v);
 		*(in.pointlist + i * 2)     = v[0];
@@ -91,7 +112,6 @@ bool GeoDataPointmap::TINManager::TINBuilder::build(vtkPolyData* data, bool allo
 		}
 	}
 
-	TriangleUtil::clearTriangulateio(&out);
 	out.pointlist = in.pointlist;
 
 	QString args("pcj");
@@ -133,23 +153,41 @@ bool GeoDataPointmap::TINManager::TINBuilder::build(vtkPolyData* data, bool allo
 		}
 	}
 
-	delete in.pointlist;
-	if (segmentCount != 0) {
-		delete in.segmentlist;
+	bool failed = thread->failed();
+	thread->deleteLater();
+
+	if (failed) {
+		// triangulation failed (lack of memory, etc.). Output is not valid.
+		trifree(out.pointmarkerlist);
+		trifree(out.trianglelist);
+		trifree(out.segmentlist);
+		trifree(out.segmentmarkerlist);
+
+		showMemoryError();
+		return false;
 	}
 
 	if (! m_canceled) {
-		auto tris = vtkSmartPointer<vtkCellArray>::New();
+		try {
+			auto tris = vtkSmartPointer<vtkCellArray>::New();
 
-		vtkIdType pts[3];
-		for (int i = 0; i < out.numberoftriangles; ++i) {
-			pts[0] = *(out.trianglelist + i * 3) - 1;
-			pts[1] = *(out.trianglelist + i * 3 + 1) - 1;
-			pts[2] = *(out.trianglelist + i * 3 + 2) - 1;
-			tris->InsertNextCell(3, pts);
+			vtkIdType pts[3];
+			for (int i = 0; i < out.numberoftriangles; ++i) {
+				pts[0] = *(out.trianglelist + i * 3) - 1;
+				pts[1] = *(out.trianglelist + i * 3 + 1) - 1;
+				pts[2] = *(out.trianglelist + i * 3 + 2) - 1;
+				tris->InsertNextCell(3, pts);
+			}
+			data->SetPoints(points->GetPoints());
+			data->SetPolys(tris);
+		} catch (const std::bad_alloc&) {
+			trifree(out.pointmarkerlist);
+			trifree(out.trianglelist);
+			trifree(out.segmentlist);
+			trifree(out.segmentmarkerlist);
+			showMemoryError();
+			return false;
 		}
-		data->SetPoints(points->GetPoints());
-		data->SetPolys(tris);
 	}
 
 	trifree(out.pointmarkerlist);
@@ -158,6 +196,13 @@ bool GeoDataPointmap::TINManager::TINBuilder::build(vtkPolyData* data, bool allo
 	trifree(out.segmentmarkerlist);
 
 	return (! m_canceled);
+}
+
+void GeoDataPointmap::TINManager::TINBuilder::showMemoryError()
+{
+	QMessageBox::critical(m_manager->impl->m_parent->preProcessorWindow(), GeoDataPointmap::tr("Error"),
+												GeoDataPointmap::tr("Building TIN failed because of lack of memory, or the number of points is too large. "
+																						"Please reduce the number of points, for example by using the thinning (filter) setting, and try again."));
 }
 
 void GeoDataPointmap::TINManager::TINBuilder::cancel()
