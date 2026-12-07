@@ -25,6 +25,8 @@ private:
 	bool doInit(int* count, SolverDefinitionGridAttribute* condition, PreProcessorGeoDataGroupDataItemI* item, QWidget* w) override;
 	bool doInitWithSetting(int* count, SolverDefinitionGridAttribute* condition, PreProcessorGeoDataGroupDataItemI* item, QWidget* w) override;
 
+	void showMemoryError(QWidget* w);
+
 	bool m_canceled;
 
 	class LineParser;
