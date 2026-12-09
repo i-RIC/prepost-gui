@@ -383,9 +383,15 @@ on_success:
           $packagesDir = "dev_v4_src\packages"
         }
         $env:PATH = "$env:PATH;$env:USERPROFILE\.dotnet\tools"
-        dotnet tool install --global AzureSignTool
+        # Show the SDK in use (helps diagnose tool install failures)
+        dotnet --list-sdks
+        # Pin the version: the latest AzureSignTool may not be installable with the SDK on the build image.
+        # Use "update" so that it also works when an older version is already installed.
+        dotnet tool update --global AzureSignTool --version 4.0.1
+        if ($LastExitCode -ne 0) { throw "Failed to install AzureSignTool. Aborting before unsigned binaries are published." }
         python $env:APPVEYOR_BUILD_FOLDER\tools\sign_binaries.py $packagesDir
-        if ($LastExitCode -ne 0) { $host.SetShouldExit($LastExitCode) }
+        # SetShouldExit does not stop the script, so throw to avoid pushing unsigned binaries.
+        if ($LastExitCode -ne 0) { throw "Code signing failed. Aborting before unsigned binaries are published." }
 
         # read iriclib Version from $in
         # get iriclib ReleaseDate from github releases
