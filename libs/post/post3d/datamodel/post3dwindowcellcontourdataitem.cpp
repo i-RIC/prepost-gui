@@ -1,3 +1,4 @@
+#include <vtkProperty.h>
 #include "post3dwindowcellcontourdataitem.h"
 #include "post3dwindowcellcontourgroupdataitem.h"
 
@@ -81,11 +82,15 @@ void Post3dWindowCellContourDataItem::doUpdateActorSetting()
 	if (cont == nullptr) {return;}
 
 	auto grid = dynamic_cast<v4Structured3dGrid*> (cont->gridData()->grid());
-	auto extracted = m_setting.extractRegion(grid->vtkConcreteData()->concreteData());
+	auto extracted = m_setting.extractRenderingRegion(grid->vtkConcreteData()->concreteData());
+	// Shared faces have opposite orientations. Draw only the outward-facing
+	// side to avoid coincident colors from neighboring cells.
+	m_actor->GetProperty()->SetBackfaceCulling(m_setting.drawInterior ? 1 : 0);
 
 	extracted->GetCellData()->SetActiveScalars(groupDataItem()->target().c_str());
 	auto mapper = groupDataItem()->m_colorMapSetting->buildCellDataMapper(extracted, false);
 	m_actor->SetMapper(mapper);
+	extracted->Delete();
 	mapper->Delete();
 	m_actorCollection->AddItem(m_actor);
 }

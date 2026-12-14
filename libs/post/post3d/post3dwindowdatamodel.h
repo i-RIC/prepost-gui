@@ -28,6 +28,8 @@ public:
 	void setEdgeFocus(const std::string& zoneName, vtkIdType i, vtkIdType j, vtkIdType k);
 	void clearEdgeFocus();
 	void editZScale();
+	double zScale() const {return m_zScale;}
+	GraphicsWindowDataItem* attributeBrowserSelectedItem() const;
 
 public slots:
 	void addContour();

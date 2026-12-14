@@ -24,6 +24,11 @@ Post3dWindowCellRangeListSettingEditWidget::~Post3dWindowCellRangeListSettingEdi
 	delete ui;
 }
 
+void Post3dWindowCellRangeListSettingEditWidget::setInteriorOptionVisible(bool visible)
+{
+	ui->rangeSettingWidget->setInteriorOptionVisible(visible);
+}
+
 void Post3dWindowCellRangeListSettingEditWidget::setDimensions(int* dims)
 {
 	ui->rangeSettingWidget->setDimensions(dims);

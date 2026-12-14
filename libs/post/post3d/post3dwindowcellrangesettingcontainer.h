@@ -6,6 +6,7 @@
 #include <misc/intcontainer.h>
 
 class vtkStructuredGrid;
+class vtkDataSet;
 
 class Post3dWindowCellRangeSettingContainer : public CompositeContainer
 {
@@ -19,7 +20,11 @@ public:
 	Post3dWindowCellRangeSettingContainer& operator=(const Post3dWindowCellRangeSettingContainer& c);
 	XmlAttributeContainer& operator=(const XmlAttributeContainer& c) override;
 
+	// Caller owns the returned reference.
+	vtkDataSet* extractRenderingRegion(vtkStructuredGrid* grid);
+
 	BoolContainer enabled;
+	BoolContainer drawInterior;
 	IntContainer iMin;
 	IntContainer iMax;
 	IntContainer jMin;
