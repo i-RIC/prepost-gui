@@ -9,6 +9,7 @@ Post3dWindowCellRangeSettingEditWidget::Post3dWindowCellRangeSettingEditWidget(Q
 	ui(new Ui::Post3dWindowCellRangeSettingWidget)
 {
 	ui->setupUi(this);
+	ui->drawInteriorCheckBox->hide();
 
 	connect(ui->iMinSlider, &SliderWithValue::valueChanged, this, &Post3dWindowCellRangeSettingEditWidget::iMinChanged);
 	connect(ui->iMaxSlider, &SliderWithValue::valueChanged, this, &Post3dWindowCellRangeSettingEditWidget::iMaxChanged);
@@ -21,6 +22,11 @@ Post3dWindowCellRangeSettingEditWidget::Post3dWindowCellRangeSettingEditWidget(Q
 Post3dWindowCellRangeSettingEditWidget::~Post3dWindowCellRangeSettingEditWidget()
 {
 	delete ui;
+}
+
+void Post3dWindowCellRangeSettingEditWidget::setInteriorOptionVisible(bool visible)
+{
+	ui->drawInteriorCheckBox->setVisible(visible);
 }
 
 void Post3dWindowCellRangeSettingEditWidget::setDimensions(int* dims)
@@ -41,6 +47,7 @@ Post3dWindowCellRangeSettingContainer Post3dWindowCellRangeSettingEditWidget::se
 {
 	Post3dWindowCellRangeSettingContainer setting;
 	setting.enabled = ui->enabledCheckBox->isChecked();
+	setting.drawInterior = ui->drawInteriorCheckBox->isChecked();
 	setting.iMin = ui->iMinSlider->value() - 1;
 	setting.iMax = ui->iMaxSlider->value() - 1;
 	setting.jMin = ui->jMinSlider->value() - 1;
@@ -54,6 +61,7 @@ Post3dWindowCellRangeSettingContainer Post3dWindowCellRangeSettingEditWidget::se
 void Post3dWindowCellRangeSettingEditWidget::setSetting(const Post3dWindowCellRangeSettingContainer& setting)
 {
 	ui->enabledCheckBox->setChecked(setting.enabled);
+	ui->drawInteriorCheckBox->setChecked(setting.drawInterior);
 	ui->iMinSlider->setValue(setting.iMin + 1);
 	ui->iMaxSlider->setValue(setting.iMax + 1);
 	ui->jMinSlider->setValue(setting.jMin + 1);

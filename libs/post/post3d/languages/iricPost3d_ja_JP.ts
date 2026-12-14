@@ -348,6 +348,10 @@
         <source>Enabled</source>
         <translation>有効</translation>
     </message>
+<message>
+        <source>Draw the interior of the range</source>
+        <translation>範囲の内部も描画する</translation>
+    </message>
 </context>
 <context>
     <name>Post3dWindowContourDataItem</name>
@@ -1970,5 +1974,25 @@ p, li { white-space: pre-wrap; }
         <source>Contains the three-dimensional grid and results for this zone.</source>
         <translation>このゾーンの三次元格子と計算結果をまとめています。</translation>
     </message>
+</context>
+<context>
+<name>Post3dWindowAttributeBrowser</name>
+<message><source>Grid point</source><translation>格子点</translation></message>
+<message><source>Cell</source><translation>セル</translation></message>
+<message><source>I-direction face</source><translation>I方向Face</translation></message>
+<message><source>J-direction face</source><translation>J方向Face</translation></message>
+<message><source>K-direction face</source><translation>K方向Face</translation></message>
+<message><source>Zone</source><translation>ゾーン</translation></message>
+<message><source>Location</source><translation>対象</translation></message>
+<message><source>Select by clicking the view</source><translation>画面のクリックで選択</translation></message>
+<message><source>Attribute</source><translation>属性名</translation></message>
+<message><source>Value</source><translation>属性値</translation></message>
+<message><source>Index</source><translation>インデックス</translation></message>
+<message><source>No structured 3D grid is available.</source><translation>参照できる構造3次元格子がありません。</translation></message>
+<message><source>No result attributes at this location. Coordinates are shown.</source><translation>この位置の計算結果属性はありません。座標を表示します。</translation></message>
+<message><source>Coordinates are shown without Z exaggeration.</source><translation>座標は鉛直倍率を掛けない実座標です。</translation></message>
+<message><source>Coordinates are the mean of the vertices, without Z exaggeration.</source><translation>座標は頂点座標の平均です（鉛直倍率を掛けない実座標）。</translation></message>
+<message><source>Select this zone in the object browser before clicking the view.</source><translation>画面で選択する前に、オブジェクトブラウザーでこのゾーンの項目を選んでください。</translation></message>
+<message><source>No visible grid element was picked. Use I/J/K to select an internal element.</source><translation>表示中の格子要素を選択できませんでした。内部の要素はI/J/Kで指定できます。</translation></message>
 </context>
 </TS>
