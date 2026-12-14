@@ -1,3 +1,6 @@
+SOURCES += post3dattributeselection.cpp post3dwindowattributebrowser.cpp
+HEADERS += post3dattributeselection.h post3dwindowattributebrowser.h
+
 TARGET = iricPost3d
 TEMPLATE = lib
 INCLUDEPATH += ../..

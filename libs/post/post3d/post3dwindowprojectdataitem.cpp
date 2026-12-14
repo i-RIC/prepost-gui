@@ -1,6 +1,7 @@
 #include "post3dobjectbrowser.h"
 #include "post3dobjectbrowserview.h"
 #include "post3dwindow.h"
+#include "post3dwindowattributebrowser.h"
 #include "post3dwindowactionmanager.h"
 #include "post3dwindowdatamodel.h"
 #include "post3dwindowgraphicsview.h"
@@ -34,6 +35,9 @@ Post3dWindowProjectDataItem::Post3dWindowProjectDataItem(ProjectDataItem* parent
 	connect(w->m_objectBrowser->view(), SIGNAL(requestShowPropertyDialog(QModelIndex)), w->m_dataModel, SLOT(showPropertyDialog(QModelIndex)));
 	connect(w->m_objectBrowser->view(), SIGNAL(pressed(QModelIndex,QPoint)), w->m_dataModel, SLOT(handleObjectBrowserPress(QModelIndex,QPoint)));
 	delete oldCenter;
+	w->m_propertyBrowser = new Post3dWindowAttributeBrowser(w);
+	w->addDockWidget(Qt::RightDockWidgetArea, w->m_propertyBrowser);
+	w->m_initialState = w->saveState();
 }
 
 QString Post3dWindowProjectDataItem::windowId() const
@@ -68,6 +72,7 @@ void Post3dWindowProjectDataItem::doLoadFromProjectMainFile(const QDomNode& node
 		w->m_dataModel->loadFromProjectMainFile(modelNode);
 		w->m_dataModel->reflectExpandState(w->m_objectBrowser->view());
 	}
+	w->attributeBrowser()->load(node);
 	w->m_dataModel->graphicsView()->render();
 }
 
@@ -76,6 +81,7 @@ void Post3dWindowProjectDataItem::doSaveToProjectMainFile(QXmlStreamWriter& writ
 	writer.writeAttribute("type", "post3dwindow");
 	Post3dWindow* w = dynamic_cast<Post3dWindow*>(m_window);
 	iRIC::setIntAttribute(writer, "index", w->index());
+	w->attributeBrowser()->save(writer);
 
 	/// object browser visibility
 	iRIC::setBooleanAttribute(writer, "objectBrowserVisible", w->objectBrowser()->isVisible());

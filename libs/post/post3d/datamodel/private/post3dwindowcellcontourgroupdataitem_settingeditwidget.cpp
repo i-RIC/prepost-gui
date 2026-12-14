@@ -22,6 +22,7 @@ Post3dWindowCellContourGroupDataItem::SettingEditWidget::SettingEditWidget(Post3
 	ui(new Ui::Post3dWindowCellContourGroupDataItem_SettingEditWidget)
 {
 	ui->setupUi(this);
+	ui->rangeListWidget->setInteriorOptionVisible(true);
 
 	auto output = item->zoneDataItem()->gridTypeDataItem()->gridType()->output(item->target());
 

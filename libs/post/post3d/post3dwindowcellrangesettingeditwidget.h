@@ -19,6 +19,7 @@ public:
 	~Post3dWindowCellRangeSettingEditWidget();
 
 	void setDimensions(int* dims);
+	void setInteriorOptionVisible(bool visible);
 
 	Post3dWindowCellRangeSettingContainer setting() const;
 	void setSetting(const Post3dWindowCellRangeSettingContainer& setting);

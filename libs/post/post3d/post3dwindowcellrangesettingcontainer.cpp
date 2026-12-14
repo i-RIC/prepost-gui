@@ -2,10 +2,14 @@
 
 #include <vtkSmartPointer.h>
 #include <vtkExtractGrid.h>
+#include <vtkShrinkFilter.h>
+#include <vtkStructuredGrid.h>
+#include <vtkUnstructuredGrid.h>
 
 Post3dWindowCellRangeSettingContainer::Post3dWindowCellRangeSettingContainer() :
-	CompositeContainer({&enabled, &iMin, &iMax, &jMin, &jMax, &kMin, &kMax}),
+	CompositeContainer({&drawInterior, &enabled, &iMin, &iMax, &jMin, &jMax, &kMin, &kMax}),
 	enabled {"enabled", true},
+	drawInterior {"drawInterior", false},
 	iMin {"iMin"},
 	iMax {"iMax"},
 	jMin {"jMin"},
@@ -34,6 +38,26 @@ vtkStructuredGrid* Post3dWindowCellRangeSettingContainer::extractRegion(vtkStruc
 	ret->Register(nullptr);
 
 	return ret;
+}
+
+vtkDataSet* Post3dWindowCellRangeSettingContainer::extractRenderingRegion(vtkStructuredGrid* grid)
+{
+	auto region = vtkSmartPointer<vtkStructuredGrid>::New();
+	region.TakeReference(extractRegion(grid));
+	if (! drawInterior) {
+		region->Register(nullptr);
+		return region;
+	}
+
+	// Disconnect cells without moving their vertices. The existing color-map
+	// mapper can then extract every cell surface, including internal faces.
+	auto cells = vtkSmartPointer<vtkShrinkFilter>::New();
+	cells->SetInputData(region);
+	cells->SetShrinkFactor(1.0);
+	cells->Update();
+	auto result = cells->GetOutput();
+	result->Register(nullptr);
+	return result;
 }
 
 Post3dWindowCellRangeSettingContainer& Post3dWindowCellRangeSettingContainer::operator=(const Post3dWindowCellRangeSettingContainer& c)

@@ -18,6 +18,7 @@ public:
 	~Post3dWindowCellRangeListSettingEditWidget();
 
 	void setDimensions(int* dims);
+	void setInteriorOptionVisible(bool visible);
 
 	std::vector<Post3dWindowCellRangeSettingContainer> ranges();
 	void setRanges(const std::vector<Post3dWindowCellRangeSettingContainer>& ranges);

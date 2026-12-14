@@ -13,7 +13,9 @@
 #include <guicore/datamodel/windowwithvtkgraphicsviewi.h>
 #include <postbase/autoparticlewindowi.h>
 #include <postbase/particleexportwindowi.h>
+#include <guicore/base/windowwithpropertybrowser.h>
 
+class Post3dWindowAttributeBrowser;
 class QAction;
 class QToolBar;
 class Post3dObjectBrowser;
@@ -30,6 +32,7 @@ class Post3dWindow :
 	public BackgroundColorEditVtkI,
 	public AutoParticleWindowI,
 	public WindowWithVtkGraphicsViewI,
+	public WindowWithPropertyBrowser,
 	public Edge3dFocusWindowI
 {
 	Q_OBJECT
@@ -54,6 +57,7 @@ public:
 	QList<QString> particleDrawingZones() override;
 	bool isAutoParticleOutput() const override;
 	bool hasTransparentPart();
+	Post3dWindowAttributeBrowser* attributeBrowser() const;
 
 public slots:
 	void cameraFit() override;
