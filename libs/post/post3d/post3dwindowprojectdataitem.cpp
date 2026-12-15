@@ -35,7 +35,9 @@ Post3dWindowProjectDataItem::Post3dWindowProjectDataItem(ProjectDataItem* parent
 	connect(w->m_objectBrowser->view(), SIGNAL(requestShowPropertyDialog(QModelIndex)), w->m_dataModel, SLOT(showPropertyDialog(QModelIndex)));
 	connect(w->m_objectBrowser->view(), SIGNAL(pressed(QModelIndex,QPoint)), w->m_dataModel, SLOT(handleObjectBrowserPress(QModelIndex,QPoint)));
 	delete oldCenter;
+	// The attribute browser is hidden by default, same as the 2D window.
 	w->m_propertyBrowser = new Post3dWindowAttributeBrowser(w);
+	w->m_propertyBrowser->hide();
 	w->addDockWidget(Qt::RightDockWidgetArea, w->m_propertyBrowser);
 	w->m_initialState = w->saveState();
 }

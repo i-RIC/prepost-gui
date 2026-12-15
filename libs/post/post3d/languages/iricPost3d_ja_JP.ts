@@ -1864,15 +1864,15 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <source>I-direction face</source>
-        <translation>I方向Face</translation>
+        <translation>I方向の面</translation>
     </message>
     <message>
         <source>J-direction face</source>
-        <translation>J方向Face</translation>
+        <translation>J方向の面</translation>
     </message>
     <message>
         <source>K-direction face</source>
-        <translation>K方向Face</translation>
+        <translation>K方向の面</translation>
     </message>
     <message>
         <source>Zone</source>

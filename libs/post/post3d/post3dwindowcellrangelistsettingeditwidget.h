@@ -3,6 +3,8 @@
 
 #include <QWidget>
 
+#include <vector>
+
 namespace Ui {
 class Post3dWindowCellRangeListSettingEditWidget;
 }

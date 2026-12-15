@@ -1,4 +1,3 @@
-#include <vtkProperty.h>
 #include "post3dwindowcellcontourdataitem.h"
 #include "post3dwindowcellcontourgroupdataitem.h"
 
@@ -6,6 +5,8 @@
 #include <guicore/postcontainer/v4postzonedatacontainer.h>
 #include <guicore/postcontainer/v4solutiongrid.h>
 #include <guicore/scalarstocolors/colormapsettingcontainer.h>
+
+#include <vtkProperty.h>
 
 Post3dWindowCellContourDataItem::Post3dWindowCellContourDataItem(const QString& label, Post3dWindowDataItem* p) :
 	Post3dWindowDataItem(label, QIcon(":/libs/guibase/images/iconPaper.svg"), p),
@@ -81,10 +82,21 @@ void Post3dWindowCellContourDataItem::doUpdateActorSetting()
 	if (cont == nullptr) {return;}
 
 	auto grid = dynamic_cast<v4Structured3dGrid*> (cont->gridData()->grid());
-	auto extracted = m_setting.extractRenderingRegion(grid->vtkConcreteData()->concreteData());
-	// Shared faces have opposite orientations. Draw only the outward-facing
-	// side to avoid coincident colors from neighboring cells.
-	m_actor->GetProperty()->SetBackfaceCulling(m_setting.drawInterior ? 1 : 0);
+	auto structuredGrid = grid->vtkConcreteData()->concreteData();
+	auto extracted = m_setting.extractRenderingRegion(structuredGrid);
+
+	// When the interior is drawn, the faces shared by neighboring cells are drawn twice
+	// with opposite orientations. Draw only the outward-facing side to avoid z-fighting.
+	// For left-handed grids, the faces are oriented inward, so the front faces are culled instead.
+	bool backfaceCulling = false;
+	bool frontfaceCulling = false;
+	if (m_setting.drawInterior) {
+		bool rightHanded = m_setting.isRegionRightHanded(structuredGrid);
+		backfaceCulling = rightHanded;
+		frontfaceCulling = ! rightHanded;
+	}
+	m_actor->GetProperty()->SetBackfaceCulling(backfaceCulling ? 1 : 0);
+	m_actor->GetProperty()->SetFrontfaceCulling(frontfaceCulling ? 1 : 0);
 
 	extracted->GetCellData()->SetActiveScalars(groupDataItem()->target().c_str());
 	auto mapper = groupDataItem()->m_colorMapSetting->buildCellDataMapper(extracted, false);

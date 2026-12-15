@@ -11,24 +11,29 @@ For example, make `Obstacle_Cell = 0` transparent and `Obstacle_Cell = 1`
 opaque to reveal obstacles inside a single range.
 
 The implementation disconnects cells with `vtkShrinkFilter` at factor 1,
-retaining their coordinates and values. Backface culling prevents opposite
-coincident faces from being drawn together. This is surface rendering of
-individual cells, not volume rendering. Large ranges produce more geometry;
-partially transparent cells may accumulate opacity along a viewing ray.
+retaining their coordinates and values. Face culling prevents opposite
+coincident faces from being drawn together. The faces of right-handed cells
+in (I, J, K) order are oriented outward and those of left-handed cells inward,
+so back faces are culled for right-handed grids and front faces for left-handed
+grids (decided by the majority of sampled cells in the range). This is surface
+rendering of individual cells, not volume rendering. Large ranges produce more
+geometry; partially transparent cells may accumulate opacity along a viewing ray.
 
 ## 3D attribute browser
 
 The 3D window has a dock integrated with the existing View / Attribute Browser
-action. Select a zone and grid point, cell, I-face, J-face, or K-face. Face means
-a cell boundary surface, not a line edge. I/J/K sliders and spin boxes use
-one-based indices and permit inspection of internal elements.
+action. It is hidden by default, as in the 2D window. Select a zone and grid
+point, cell, I-face, J-face, or K-face. Face means a cell boundary surface, not
+a line edge. I/J/K sliders and spin boxes use one-based indices and permit
+inspection of internal elements.
 
 Selecting node, cell, or face contours in the object browser selects the
 corresponding association and emphasizes the selected result in the table.
 With click selection enabled, select an item in that zone in the object
 browser and click its visible geometry. Use I/J/K for occluded elements.
 A magenta point or wireframe shows the selected element through other geometry.
-Time changes update values at the same indices.
+The highlight is not included in snapshots. Time changes update values at the
+same indices.
 
 The table contains the flat index, I/J/K, XYZ, and available numeric attributes.
 Solver display names and value formatting are used where available. Coordinates
@@ -37,54 +42,49 @@ coordinates are arithmetic vertex means, not volume/area centroids.
 If an association has no output arrays, only coordinates and the highlight
 are available; missing result values are not synthesized.
 
+While the browser is hidden, it does not update its table or render the view.
+The point/cell locators used for click selection are built at the first click
+and reused until the grid data changes.
+
 Project XML stores visibility, association, I/J/K, and click-selection state.
 The zone choice is not persisted. Only structured 3D grids are supported.
-Large grids, multiple zones, and strongly distorted grids need further
-interactive performance and picking-accuracy testing.
 
-## Automated checks (Windows)
+## Automated tests
 
-Build/configure `libs/post/post3d/post3d.pro` with qmake first, retaining the
-generated `iricPost3d.vcxproj`. Build against matching iRIC libraries. From a
-Visual Studio x64 developer command prompt, run (replace the example paths):
+`tst_post3d.cpp` is a Qt Test application (`post3dTest`) built as part of
+`tests/tests.pro`. Since the classes under test are not exported from
+iricPost3d, the project compiles their sources directly. It checks:
 
-```bat
-python tests/post3d/run_windows_tests.py --repo . --qt C:/Qt/5.14.2/msvc2017_64 --vtk C:/deps/vtk-8.2.0/release --runtime C:/iRIC/guis/prepost --build C:/temp/iric-post3d-tests
-```
+- exterior versus disconnected face counts, transparent surrounding cells with
+  an opaque internal obstacle, and color/alpha;
+- XML round trip and the default of projects without the flag;
+- independent flags for each range in the range editors;
+- face orientation and handedness detection for right- and left-handed grids;
+- index/geometry/attribute lookup for all five associations on a deformed grid.
 
-The runner compiles the changed extraction/selection helpers and range widgets
-directly, using the dependency list from the generated project and matching
-Qt/VTK/iRIC libraries. It does not depend on locally installed Python packages.
-It does not run a full application GUI test or replace the application's CI.
-
-- `test_internal_cells.cpp`: exterior versus disconnected face counts;
-  transparent surrounding cells with an opaque internal obstacle; color/alpha;
-  old-project default and XML round-trip; independent range settings; indices.
-- `test_3d_attribute_selection.cpp`: 182 elements on a deformed structured
-  grid, all five associations, independent native iRIC index APIs, bounds,
-  geometry, attribute association, and changed values.
+Run `post3dTest.exe` with the iRIC, Qt and VTK DLLs in `PATH`.
 
 ## Manual acceptance checks
 
 1. With a cell-centered obstacle result, set surrounding cells transparent.
    Toggle interior drawing and confirm the enclosed obstacle appears only ON.
+   Check with both right-handed and left-handed grids.
    Save/reopen and confirm the flag is retained independently for each range.
-2. Select cell contours, click a visible cell, and verify the displayed I/J/K,
-   coordinate/value and magenta cell outline.
+2. Open View / Attribute Browser. Select cell contours, click a visible cell,
+   and verify the displayed I/J/K, coordinate/value and magenta cell outline.
 3. Change K numerically to select an occluded cell; confirm value and highlight.
 4. Select an I-face and a grid point and confirm face/point highlights.
 5. Change the time step and confirm the same indices show updated values.
-6. Save/reopen and confirm association, I/J/K and highlight are restored.
-
-The original feature build was tested on Windows with VS2022, Qt 5.14.2 and
-VTK 8.2. The requesting user also confirmed operation of the distributed
-test build on 2026-12-14. Synthetic display fixtures are not physical simulations.
+6. Take a snapshot and confirm the highlight is not included.
+7. Save/reopen and confirm visibility, association, I/J/K and highlight are restored.
 
 ## 日本語の概要
 
 今回の変更は、3Dセル中心コンターの内部セル描画と、3D属性ブラウザーの追加です。
 内部描画は各Rangeの「範囲の内部も描画する」で切り替え、初期値はOFFです。
-属性ブラウザーでは格子点・セル・I/J/K方向Faceの位置と属性値を確認できます。
-内部位置はI/J/Kで直接指定でき、紫色の点・枠で選択位置を示します。
-Faceの結果値を表示するには、その方向の計算結果が出力されている必要があります。
+左手系の格子でも正しく描画されるよう、格子の向きに応じて裏面/表面のカリングを切り替えます。
+属性ブラウザーは初期状態では非表示で、「表示」メニューの属性ブラウザーで表示します。
+格子点・セル・I/J/K方向の面の位置と属性値を確認できます。
+内部位置はI/J/Kで直接指定でき、紫色の点・枠で選択位置を示します（スナップショットには含まれません）。
+面の結果値を表示するには、その方向の計算結果が出力されている必要があります。
 ソルバーやdefinition.xmlの変更は今回のPRには含みません。

@@ -78,10 +78,17 @@ void Post3dWindow::setupDefaultGeometry(int index)
 QPixmap Post3dWindow::snapshot() const
 {
 	auto view = m_dataModel->graphicsView();
+
+	// The highlight of the attribute browser should not appear in snapshots.
+	auto browser = attributeBrowser();
+	bool highlightSuspended = (browser != nullptr && browser->suspendHighlight());
+
 	QImage img = view->getImage();
 	QPixmap pixmap = QPixmap::fromImage(img);
 	if (m_isTransparent) {makeBackgroundTransparent(view, pixmap);}
 	pixmap.setDevicePixelRatio(devicePixelRatioF());
+
+	if (highlightSuspended) {browser->resumeHighlight();}
 
 	return pixmap;
 }
