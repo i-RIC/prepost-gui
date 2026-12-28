@@ -166,6 +166,13 @@
     </widget>
    </item>
    <item>
+    <widget class="QCheckBox" name="drawInteriorCheckBox">
+     <property name="text">
+      <string>Draw the interior of the range</string>
+     </property>
+    </widget>
+   </item>
+   <item>
     <spacer name="verticalSpacer">
      <property name="orientation">
       <enum>Qt::Vertical</enum>

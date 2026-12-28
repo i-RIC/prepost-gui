@@ -9,5 +9,6 @@ CONFIG += ordered
 SUBDIRS = \
 	geometry \
 	iricpython \
+	post3d \
 	riversurvey_logic \
 	riversurvey_crosssectionwindow

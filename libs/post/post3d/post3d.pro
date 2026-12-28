@@ -95,11 +95,13 @@ win32 {
 
 # Input
 HEADERS += post3d_global.h \
+           post3dattributeselection.h \
            post3dobjectbrowser.h \
            post3dobjectbrowserview.h \
            post3dsamplingratesettingcontainer.h \
            post3dwindow.h \
            post3dwindowactionmanager.h \
+           post3dwindowattributebrowser.h \
            post3dwindowcellrangelistsettingeditwidget.h \
            post3dwindowcellrangesettingcontainer.h \
            post3dwindowcellrangesettingeditwidget.h \
@@ -193,11 +195,13 @@ FORMS += post3dwindowcellrangelistsettingeditwidget.ui \
          datamodel/private/post3dwindowparticlesbasescalargroupdataitem_settingeditwidget.ui \
          datamodel/private/post3dwindowparticlesbasescalargroupdataitem_toolbarwidget.ui \
          datamodel/private/post3dwindowparticlesbasevectorgroupdataitem_settingeditwidget.ui
-SOURCES += post3dobjectbrowser.cpp \
+SOURCES += post3dattributeselection.cpp \
+           post3dobjectbrowser.cpp \
            post3dobjectbrowserview.cpp \
            post3dsamplingratesettingcontainer.cpp \
            post3dwindow.cpp \
            post3dwindowactionmanager.cpp \
+           post3dwindowattributebrowser.cpp \
            post3dwindowcellrangelistsettingeditwidget.cpp \
            post3dwindowcellrangesettingcontainer.cpp \
            post3dwindowcellrangesettingeditwidget.cpp \

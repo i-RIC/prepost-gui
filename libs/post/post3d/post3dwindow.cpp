@@ -4,6 +4,7 @@
 #include "datamodel/post3dwindowzonedataitem.h"
 #include "post3dobjectbrowser.h"
 #include "post3dwindow.h"
+#include "post3dwindowattributebrowser.h"
 #include "post3dwindowactionmanager.h"
 #include "post3dwindowdatamodel.h"
 #include "post3dwindowdatamodel.h"
@@ -33,11 +34,19 @@ Post3dWindow::Post3dWindow(QWidget* parent, int index, Post3dWindowProjectDataIt
 
 Post3dWindow::~Post3dWindow()
 {
+	delete m_propertyBrowser;
+	m_propertyBrowser = nullptr;
 	delete m_dataModel;
+}
+
+Post3dWindowAttributeBrowser* Post3dWindow::attributeBrowser() const
+{
+	return static_cast<Post3dWindowAttributeBrowser*>(m_propertyBrowser);
 }
 
 void Post3dWindow::init()
 {
+	m_propertyBrowser = nullptr;
 	setWindowTitle(tr("Post-processing (3D): %1").arg(m_index));
 
 	m_icon = QIcon(":/libs/post/post3d/images/iconVis3D.svg");
@@ -69,10 +78,17 @@ void Post3dWindow::setupDefaultGeometry(int index)
 QPixmap Post3dWindow::snapshot() const
 {
 	auto view = m_dataModel->graphicsView();
+
+	// The highlight of the attribute browser should not appear in snapshots.
+	auto browser = attributeBrowser();
+	bool highlightSuspended = (browser != nullptr && browser->suspendHighlight());
+
 	QImage img = view->getImage();
 	QPixmap pixmap = QPixmap::fromImage(img);
 	if (m_isTransparent) {makeBackgroundTransparent(view, pixmap);}
 	pixmap.setDevicePixelRatio(devicePixelRatioF());
+
+	if (highlightSuspended) {browser->resumeHighlight();}
 
 	return pixmap;
 }

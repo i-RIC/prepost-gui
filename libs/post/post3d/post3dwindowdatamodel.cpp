@@ -9,6 +9,7 @@
 #include "datamodel/post3dwindowsurfacegroupdataitem.h"
 #include "datamodel/post3dwindowzonedataitem.h"
 #include "post3dwindow.h"
+#include "post3dwindowattributebrowser.h"
 #include "post3dwindowdatamodel.h"
 #include "post3dwindowgraphicsview.h"
 
@@ -75,6 +76,14 @@ Post3dWindowGraphicsView* Post3dWindowDataModel::graphicsView() const
 PostSolutionInfo* Post3dWindowDataModel::postSolutionInfo()
 {
 	return projectData()->mainfile()->postSolutionInfo();
+}
+
+GraphicsWindowDataItem* Post3dWindowDataModel::attributeBrowserSelectedItem() const
+{
+	if (!m_objectBrowserView) {return nullptr;}
+	auto index = m_objectBrowserView->currentIndex();
+	if (!index.isValid()) {return nullptr;}
+	return m_rootDataItem->modelItemFromItem(m_itemModel->itemFromIndex(index));
 }
 
 void Post3dWindowDataModel::gridShapeSetting()
@@ -216,6 +225,8 @@ void Post3dWindowDataModel::editZScale()
 	if (! ok) {return;}
 	m_zScale = newZscale;
 	m_rootDataItem->updateZScale(newZscale);
+	auto browser = static_cast<Post3dWindow*>(mainWindow())->attributeBrowser();
+	if (browser) {browser->refresh();}
 	m_graphicsView->cameraFit();
 }
 
