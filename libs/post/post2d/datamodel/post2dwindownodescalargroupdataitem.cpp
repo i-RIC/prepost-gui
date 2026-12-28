@@ -32,6 +32,8 @@
 #include <misc/qscreenutil.h>
 #include <misc/stringtool.h>
 
+#include <algorithm>
+
 namespace {
 
 struct Point3D {
@@ -301,6 +303,8 @@ bool Post2dWindowNodeScalarGroupDataItem::exportKMLHeader(QXmlStreamWriter& writ
 	auto cm = dynamic_cast<ColorMapSettingContainer*> (impl->m_setting.colorMapSetting);
 	auto colors = cm->getColors();
 	for (int i = 0; i < colors.size(); ++i) {
+		if (colors.at(i).transparent) {continue;}
+
 		QColor col = colors.at(i).color;
 		QString colorStr = QString("%1%2%3%4").arg("b3").arg(col.blue(), 2, 16, QChar('0')).arg(col.green(), 2, 16, QChar('0')).arg(col.red(), 2, 16, QChar('0'));
 
@@ -370,6 +374,12 @@ bool Post2dWindowNodeScalarGroupDataItem::exportKMLForTimestep(QXmlStreamWriter&
 		polygons.push_back(emptyList);
 	}
 
+	std::vector<double> thresholds;
+	thresholds.push_back(minValue);
+	for (const auto& c : colors) {
+		thresholds.push_back(c.value.value());
+	}
+
 	for (vtkIdType cellId = 0; cellId < ps->GetNumberOfCells(); ++cellId) {
 		std::vector<Point3D> points;
 		vtkCell* cell = ps->GetCell(cellId);
@@ -392,22 +402,30 @@ bool Post2dWindowNodeScalarGroupDataItem::exportKMLForTimestep(QXmlStreamWriter&
 
 		double averageDepth = sum / points.size();
 
-		if (! cm->fillLower && averageDepth < cm->getMinValue()) {continue;}
-		if (! cm->fillUpper && averageDepth > cm->getMaxValue()) {continue;}
-
-		int colorIndex = static_cast<int> (colors.size()) - 1;
-		for (int i = 0; i < colors.size() - 1; ++i) {
-			if (averageDepth < colors.at(i).value) {
-				colorIndex = i;
-				break;
-			}
+		// Classify the value in the same way as the visualization window
+		// (DiscreteValuesUtil::buildValues): a value equal to a threshold belongs to the lower range.
+		auto it = std::lower_bound(thresholds.begin(), thresholds.end(), averageDepth);
+		int colorIndex;
+		if (it == thresholds.begin()) {
+			// value <= min value
+			if (! cm->fillLower) {continue;}
+			colorIndex = 0;
+		} else if (it == thresholds.end()) {
+			// value > max value
+			if (! cm->fillUpper) {continue;}
+			colorIndex = static_cast<int> (colors.size()) - 1;
+		} else {
+			colorIndex = static_cast<int> (it - thresholds.begin()) - 1;
 		}
+		if (colors.at(colorIndex).transparent) {continue;}
 
 		auto& pols = polygons[colorIndex];
 		pols.push_back(points);
 	}
 	// polygons setup.
 	for (int i = 0; i < polygons.size(); ++i) {
+		if (colors.at(i).transparent) {continue;}
+
 		double min;
 		if (i == 0) {
 			min = minValue;
